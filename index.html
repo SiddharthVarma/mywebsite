@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siddharth Varma</title>
+<meta name="description" content="Siddharth Varma's homepage.">
+<!-- every link opens in a new tab -->
+<base target="_blank">
+<style>
+  /* a homepage like it's 1998: Times New Roman, blue underlined links, a ridge border, rainbow rules */
+  :root { --link: #4d8dff; --visited: #c77dff; --ink: #f4f1e8; --dim: #a9a6b8; }
+  html, body { margin: 0; }
+  /* everything in a column, centred up and down the window */
+  body {
+    min-height: 100vh;
+    box-sizing: border-box;
+    padding: 20px 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #07071a;
+    color: var(--ink);
+    font: 18px/1.4 'Times New Roman', Times, serif;
+    text-align: center;
+  }
+  a { color: var(--link); }
+  a:visited { color: var(--visited); }
+  a:hover { color: #ffef5a; background: #2a1a6e; }
+  h1 { margin: 0 0 4px; font-size: 40px; font-weight: bold; letter-spacing: 1px; color: #ffef5a; text-shadow: 3px 3px 0 #c0182f; }
+  .sub { margin: 0; color: var(--dim); font-style: italic; }
+  .rainbow { height: 6px; width: min(520px, 86vw); margin: 14px auto; background: repeating-linear-gradient(90deg, #ff3b3b 0 20px, #ffa53b 20px 40px, #fff13b 40px 60px, #3bff6a 60px 80px, #3bb6ff 80px 100px, #a53bff 100px 120px); }
+
+  /* the photo in the middle: academic links to its left, the rest to its right */
+  .ring { display: flex; justify-content: center; align-items: center; gap: 56px; margin: 30px auto; padding: 0 16px; }
+  .side { display: flex; flex-direction: column; gap: 34px; flex: 0 1 250px; }
+  .left { text-align: right; }
+  .right { text-align: left; }
+  .me {
+    /* as big as the window comfortably allows, in the photo's own 3:4 shape */
+    flex: none; width: clamp(210px, min(26vw, 46vh), 440px); aspect-ratio: 3 / 4;
+    border: 8px ridge #c9c9c9; background: #222; box-shadow: 6px 6px 0 #000;
+    animation: spin-in 1.8s cubic-bezier(.2,.7,.25,1) both;
+  }
+  .me img { width: 100%; height: 100%; display: block; }
+  /* spins into existence: from nothing, three and a bit turns, a wobble at the end */
+  @keyframes spin-in {
+    0% { transform: scale(0) rotate(-1125deg); opacity: 0; }
+    70% { transform: scale(1.12) rotate(12deg); opacity: 1; }
+    85% { transform: scale(.96) rotate(-5deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  .ring a { font-size: 19px; opacity: 0; animation: pop .4s steps(3) forwards; }
+  .ring a small { display: block; font-size: 13px; color: var(--dim); font-style: italic; }
+  @keyframes pop { to { opacity: 1; } }
+
+  /* phones and narrow windows: the photo first, the links stacked under it */
+  @media (max-width: 760px) {
+    h1 { font-size: 32px; }
+    .ring { flex-direction: column; gap: 24px; }
+    .me { order: -1; }
+    .side, .left, .right { width: auto; gap: 22px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<h1>Siddharth Varma</h1>
+<div class="rainbow"></div>
+
+<div class="ring">
+  <div class="side left">
+    <a href="https://academic.oup.com/mnras/article/509/2/2654/6425754">my paper<small>1st author, published to MNRAS</small></a>
+    <a href="MSC_THESIS.pdf">MSc thesis<small>diagnosing Parkinson's with ML</small></a>
+    <a href="MPHYS_THESIS.pdf">MPhys thesis<small>convolutional neural networks and galaxy evolution</small></a>
+  </div>
+  <div class="me"><img src="me.jpg" alt="Siddharth Varma, giving a thumbs up"></div>
+  <div class="side right">
+    <a href="https://open.spotify.com/playlist/2ZbFbjvYD1gfEHpvFnl2LO">my top 30 songs (as of now)</a>
+    <a href="/sixhundred/">Six Hundred<small>a (hopefully fun!) satellite constellation ops game</small></a>
+    <a href="cv.pdf">CV</a>
+  </div>
+</div>
+
+<div class="rainbow"></div>
+
+<script>
+// the links pop in one after another once the photo's done spinning in
+document.querySelectorAll('.ring a').forEach((a, i) => (a.style.animationDelay = 1.7 + i * 0.18 + 's'));
+
+</script>
+</body>
+</html>
