@@ -27,15 +27,12 @@
   .rule { margin: 14px auto; color: #ffd84a; font-size: 14px; letter-spacing: 14px; }
   .rule::before { content: '✦ ✦ ✦ ✦ ✦'; }
 
-  /* the sky: three layers of stars (far, middle, near), which drift by different small amounts as the mouse moves */
+  /* the sky: three layers of stars (far, middle, near), which drift by different small amounts as the mouse moves.
+     The stars themselves are scattered over each layer by the script at the bottom. */
   body > :not(.sky) { position: relative; z-index: 1; }
-  .sky { position: fixed; inset: -40px; pointer-events: none; will-change: transform; }
-  .sky.far { opacity: .55; background-size: 170px 170px;
-    background-image: radial-gradient(1px 1px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 110px 80px, #cfd8ff, transparent), radial-gradient(1px 1px at 60px 140px, #fff, transparent), radial-gradient(1px 1px at 150px 20px, #fff, transparent); }
-  .sky.mid { opacity: .8; background-size: 260px 260px;
-    background-image: radial-gradient(1.2px 1.2px at 40px 60px, #fff, transparent), radial-gradient(1.2px 1.2px at 190px 150px, #ffe9b0, transparent), radial-gradient(1.2px 1.2px at 120px 220px, #cfd8ff, transparent); }
-  .sky.near { background-size: 420px 420px;
-    background-image: radial-gradient(2px 2px at 80px 100px, #fff, transparent), radial-gradient(1.8px 1.8px at 310px 260px, #ffe9b0, transparent), radial-gradient(2px 2px at 200px 370px, #fff, transparent); }
+  .sky { position: fixed; inset: -40px; pointer-events: none; will-change: transform; background-repeat: no-repeat; }
+  .sky.far { opacity: .55; }
+  .sky.mid { opacity: .8; }
 
   /* The photo in the middle: academic links to its left, the rest to its right, in three rows so each link sits level
      with the one opposite (their titles on one line, captions or not). The empty rows above and below take up the rest
@@ -65,11 +62,12 @@
   }
   /* only the link's title is underlined; its caption under it is plain. A soft halo in the sky's colour behind both,
      so a star drifting behind a word never cuts into it. */
-  .ring a { font-family: Georgia, serif; text-decoration: none; text-shadow: 0 0 6px var(--sky), 0 0 12px var(--sky); animation: pop .4s steps(3) backwards; }
+  .ring a { font-family: Georgia, serif; text-decoration: none; text-shadow: 0 0 6px var(--sky), 0 0 12px var(--sky); animation: fade-in .9s ease-out 1.7s backwards; }
   .ring a .t { display: block; font-size: 19px; text-decoration: underline; text-underline-offset: 3px; }
   .ring a small { display: block; margin-top: 4px; font-size: 15px; color: var(--caption); font-style: italic; }
-  /* popping in: hidden until its turn, then in three steps to its full (normal) opacity; nothing to get stuck at the end */
-  @keyframes pop { from { opacity: 0; } }
+  /* the links all fade in together as the photo finishes spinning in: hidden until then, then one smooth fade up to
+     their full (normal) opacity, so there's nothing to get stuck at the end */
+  @keyframes fade-in { from { opacity: 0; } }
 
   /* LinkedIn and email, small, in the bottom right corner */
   .contact { position: fixed; right: 22px; bottom: 16px; display: flex; gap: 18px; font: 15px Georgia, serif; }
@@ -125,8 +123,52 @@
 
 <script src="earth.js"></script>
 <script>
-// the links pop in one after another once the photo's done spinning in
-document.querySelectorAll('.ring a').forEach((a, i) => (a.style.animationDelay = 1.7 + i * 0.18 + 's'));
+// The stars: each layer gets its own scattering of soft dots at random places, the same on every visit (a fixed seed),
+// mostly white with some pale blue and warm yellow, of varied brightness. The far layer has the most and smallest, the
+// near layer a few bigger ones. Drawn once into an image for the layer's background, and again if the window resizes.
+(() => {
+  const seeded = seed => () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    },
+    COLOURS = ['#ffffff', '#ffffff', '#ffffff', '#cfd8ff', '#ffe9b0'],
+    // for each layer: square pixels of sky per star, and the stars' radius
+    LAYERS = { far: [7225, 1], mid: [22533, 1.2], near: [58800, 2] };
+  const draw = () => {
+    let seed = 7;
+    for (const layer of document.querySelectorAll('.sky')) {
+      const [per, radius] = LAYERS[['far', 'mid', 'near'].find(n => layer.classList.contains(n))],
+        rnd = seeded(seed++),
+        W = layer.offsetWidth,
+        H = layer.offsetHeight,
+        dpr = devicePixelRatio || 1,
+        cv = document.createElement('canvas'),
+        g = cv.getContext('2d');
+      cv.width = W * dpr;
+      cv.height = H * dpr;
+      g.scale(dpr, dpr);
+      for (let i = 0, n = Math.round((W * H) / per); i < n; i++) {
+        const x = rnd() * W, y = rnd() * H, r = radius * (0.8 + rnd() * 0.4) * 1.3,
+          glow = g.createRadialGradient(x, y, 0, x, y, r);
+        glow.addColorStop(0, COLOURS[Math.floor(rnd() * COLOURS.length)]);
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        g.globalAlpha = 0.55 + rnd() * 0.45;
+        g.fillStyle = glow;
+        g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      layer.style.backgroundImage = `url(${cv.toDataURL()})`;
+      layer.style.backgroundSize = `${W}px ${H}px`;
+    }
+  };
+  draw();
+  let wait;
+  addEventListener('resize', () => {
+    clearTimeout(wait);
+    wait = setTimeout(draw, 200);
+  });
+})();
 
 // The parallax: each star layer drifts against the mouse by up to its data-depth in pixels (the near stars the most),
 // easing towards where it should be rather than jumping. Left still for anyone who's asked for reduced motion.
