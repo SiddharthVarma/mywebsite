@@ -11,19 +11,14 @@
   /* a homepage like it's 1998: a night sky, Times New Roman, blue underlined links, a gold ridge frame, gold stars */
   :root { --link: #9cc4ff; --hover: #ffd84a; --caption: #d2d4e6; --ink: #f4f1e8; --dim: #a9a6b8; --sky: #07071a; }
   html, body { margin: 0; overflow-x: hidden; }
-  /* everything in a column, centred up and down the window */
   body {
-    min-height: 100vh;
-    box-sizing: border-box;
-    padding: 20px 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
     background: var(--sky);
     color: var(--ink);
     font: 18px/1.4 'Times New Roman', Times, serif;
     text-align: center;
   }
+  /* the homepage itself fills the window, everything in a column centred up and down it; the Earth is below */
+  .home { min-height: 100vh; box-sizing: border-box; padding: 20px 0; display: flex; flex-direction: column; justify-content: center; }
   /* links stay the same pale blue once visited, and turn the stars' gold on hover */
   a, a:visited { color: var(--link); }
   a:hover { color: var(--hover); }
@@ -60,15 +55,13 @@
     grid-column: 2; grid-row: 1 / -1; align-self: center;
     flex: none; width: clamp(210px, min(26vw, 46vh), 440px); aspect-ratio: 3 / 4;
     border: 8px ridge #d4af37; background: #222; box-shadow: 6px 6px 0 #000;
-    animation: spin-in 1.8s cubic-bezier(.2,.7,.25,1) both;
+    animation: spin-in 1.8s cubic-bezier(.15,.6,.3,1) both;
   }
   .me img { width: 100%; height: 100%; display: block; }
-  /* spins into existence: from nothing, three and a bit turns, a wobble at the end */
+  /* spins into existence: from nothing, three turns, slowing to a stop exactly upright (no overshoot, no wobble) */
   @keyframes spin-in {
-    0% { transform: scale(0) rotate(-1125deg); opacity: 0; }
-    70% { transform: scale(1.12) rotate(12deg); opacity: 1; }
-    85% { transform: scale(.96) rotate(-5deg); }
-    100% { transform: scale(1) rotate(0); }
+    from { transform: scale(0) rotate(-1080deg); opacity: 0; }
+    to { transform: scale(1) rotate(0); opacity: 1; }
   }
   /* only the link's title is underlined; its caption under it is plain. A soft halo in the sky's colour behind both,
      so a star drifting behind a word never cuts into it. */
@@ -78,9 +71,20 @@
   /* popping in: hidden until its turn, then in three steps to its full (normal) opacity; nothing to get stuck at the end */
   @keyframes pop { from { opacity: 0; } }
 
+  /* LinkedIn and email, small, in the bottom right corner */
+  .contact { position: fixed; right: 22px; bottom: 16px; display: flex; gap: 18px; font: 15px Georgia, serif; }
+  .contact a { text-underline-offset: 3px; text-shadow: 0 0 6px var(--sky), 0 0 12px var(--sky); }
+
+  /* Below the homepage, a stretch of sky where the pixel Earth from Six Hundred rises into view once you're about half
+     a page down: the curve of the world with the game's orbit rings arching over it, white dots moving along them. It
+     sits under the homepage (and the corner links) in the stacking order, and lets clicks through. */
+  body > .below { position: relative; z-index: 0; height: 110vh; pointer-events: none; }
+  #earth { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
   /* phones and narrow windows: the photo first, the links stacked under it */
   @media (max-width: 760px) {
     h1 { font-size: 32px; }
+    .contact { position: static; justify-content: center; margin-top: 8px; }
     .ring { display: flex; flex-direction: column; align-items: center; gap: 24px; }
     .me { order: -1; }
     .side { display: flex; flex-direction: column; gap: 22px; }
@@ -90,6 +94,7 @@
 </head>
 <body>
 <div class="sky far" data-depth="4"></div><div class="sky mid" data-depth="9"></div><div class="sky near" data-depth="16"></div>
+<main class="home">
 <h1>Siddharth Varma</h1>
 <div class="rule"></div>
 
@@ -109,6 +114,15 @@
 
 <div class="rule"></div>
 
+<div class="contact">
+  <a href="https://www.linkedin.com/in/varma-siddharth/">LinkedIn</a>
+  <a href="mailto:siddharth.varma@outlook.com" target="_self">Email</a>
+</div>
+</main>
+
+<section class="below" aria-hidden="true"><canvas id="earth"></canvas></section>
+
+<script src="earth.js"></script>
 <script>
 // the links pop in one after another once the photo's done spinning in
 document.querySelectorAll('.ring a').forEach((a, i) => (a.style.animationDelay = 1.7 + i * 0.18 + 's'));
@@ -128,6 +142,72 @@ document.querySelectorAll('.ring a').forEach((a, i) => (a.style.animationDelay =
     y += (ty - y) * 0.06;
     for (const l of layers) l.style.transform = `translate(${-x * l.dataset.depth}px, ${-y * l.dataset.depth}px)`;
     requestAnimationFrame(frame);
+  })();
+})();
+
+// The Earth below: the top of a big pixel world (earth.js, the game's map and colours, 150 blocks across, its polar ice
+// from 74°N so the cap stays modest at this angle) rising from the bottom of its stretch of sky as you scroll past half
+// a page, turning slowly, with the game's six orbit rings arching over it and white dots moving along them. Still for
+// anyone who's asked for reduced motion; nothing is drawn while it's out of sight.
+(() => {
+  const cv = document.getElementById('earth'), g = cv.getContext('2d'), world = globe(150, 74),
+    still = matchMedia('(prefers-reduced-motion: reduce)').matches,
+    clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
+    ease = k => 1 - Math.pow(1 - k, 3),
+    // each ring: radius (as a share of the world's), speed and direction, how many dots
+    RINGS = Array.from({ length: 6 }, (_, k) => [1.05 + k * 0.035, (k % 2 ? -1 : 1) * (0.25 + k * 0.03), 34 + k * 4]);
+  let W = 0, H = 0, dpr = 1;
+  const fit = () => {
+    dpr = devicePixelRatio || 1;
+    W = cv.clientWidth;
+    H = cv.clientHeight;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+  };
+  fit();
+  addEventListener('resize', fit);
+  (function frame(now) {
+    requestAnimationFrame(frame);
+    // how far it has risen: nothing until half a page down, all the way by about a page and a half
+    const k = ease(clamp((scrollY - innerHeight * 0.5) / (innerHeight * 0.9)));
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    if (k <= 0) return;
+    const t = still ? 0 : now || 0,
+      R = Math.max(W * 1.05, H * 1.3),
+      cx = W / 2,
+      cy = H - H * 0.42 * k + R;
+    // the rings and their dots, over the horizon (the world, drawn next, hides any below it)
+    for (const [rr, speed, n] of RINGS) {
+      g.strokeStyle = 'rgba(255,255,255,.055)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.arc(cx, cy, R * rr, Math.PI, 2 * Math.PI);
+      g.stroke();
+      for (let i = 0; i < n; i++) {
+        const a = Math.PI + ((((i / n + (t / 60000) * speed * 0.1) % 1) + 1) % 1) * Math.PI,
+          x = cx + Math.cos(a) * R * rr,
+          y = cy + Math.sin(a) * R * rr;
+        if (x < -10 || x > W + 10 || y > H) continue;
+        g.globalAlpha = clamp(k * 1.5) * (0.45 + 0.35 * Math.sin(i * 7.1 + t / 2000));
+        g.fillStyle = '#fff';
+        g.beginPath();
+        g.arc(x, y, 1.5, 0, 6.3);
+        g.fill();
+        g.globalAlpha = 1;
+      }
+    }
+    // a faint blue of atmosphere round its edge, then the world itself, turning
+    const air = g.createRadialGradient(cx, cy, R * 0.97, cx, cy, R * 1.04);
+    air.addColorStop(0, 'rgba(120,180,255,.35)');
+    air.addColorStop(1, 'rgba(120,180,255,0)');
+    g.fillStyle = air;
+    g.beginPath();
+    g.arc(cx, cy, R * 1.04, 0, 6.3);
+    g.fill();
+    world.paint((t / 1000) * 4);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(world, cx - R, cy - R, R * 2, R * 2);
   })();
 })();
 
