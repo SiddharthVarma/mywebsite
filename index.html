@@ -8,7 +8,7 @@
 <!-- every link opens in a new tab -->
 <base target="_blank">
 <style>
-  /* a homepage like it's 1998: a night sky, Times New Roman, blue underlined links, a gold ridge frame, gold stars */
+  /*homepage*/
   :root { --link: #9cc4ff; --hover: #ffd84a; --caption: #d2d4e6; --ink: #f4f1e8; --dim: #a9a6b8; --sky: #07071a; }
   html, body { margin: 0; overflow-x: hidden; }
   body {
@@ -145,12 +145,12 @@ document.querySelectorAll('.ring a').forEach((a, i) => (a.style.animationDelay =
   })();
 })();
 
-// The Earth below: the top of a big pixel world (earth.js, the game's map and colours, 150 blocks across, its polar ice
+// The Earth below: the top of a big pixel world (earth.js, the game's colours on a 2° map, 300 blocks across, its polar ice
 // from 74°N so the cap stays modest at this angle) rising from the bottom of its stretch of sky as you scroll past half
 // a page, turning slowly, with the game's six orbit rings arching over it and white dots moving along them. Still for
 // anyone who's asked for reduced motion; nothing is drawn while it's out of sight.
 (() => {
-  const cv = document.getElementById('earth'), g = cv.getContext('2d'), world = globe(150, 74),
+  const cv = document.getElementById('earth'), g = cv.getContext('2d'), world = globe(300, 74),
     still = matchMedia('(prefers-reduced-motion: reduce)').matches,
     clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
     ease = k => 1 - Math.pow(1 - k, 3),
@@ -205,7 +205,8 @@ document.querySelectorAll('.ring a').forEach((a, i) => (a.style.animationDelay =
     g.beginPath();
     g.arc(cx, cy, R * 1.04, 0, 6.3);
     g.fill();
-    world.paint((t / 1000) * 4);
+    // only the rows of it in view (the top H·0.42·k of a 2R-tall globe), plus a couple spare
+    world.paint((t / 1000) * 4, ((H * 0.42 * k) / (2 * R)) * world.width + 2);
     g.imageSmoothingEnabled = false;
     g.drawImage(world, cx - R, cy - R, R * 2, R * 2);
   })();
