@@ -9,7 +9,7 @@
 <base target="_blank">
 <style>
   /* a homepage like it's 1998: a night sky, Times New Roman, blue underlined links, a gold ridge frame, gold stars */
-  :root { --link: #4d8dff; --visited: #c77dff; --ink: #f4f1e8; --dim: #a9a6b8; }
+  :root { --link: #9cc4ff; --hover: #ffd84a; --caption: #d2d4e6; --ink: #f4f1e8; --dim: #a9a6b8; --sky: #07071a; }
   html, body { margin: 0; overflow-x: hidden; }
   /* everything in a column, centred up and down the window */
   body {
@@ -19,14 +19,14 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    background: #07071a;
+    background: var(--sky);
     color: var(--ink);
     font: 18px/1.4 'Times New Roman', Times, serif;
     text-align: center;
   }
-  a { color: var(--link); }
-  a:visited { color: var(--visited); }
-  a:hover { color: #ffef5a; background: #2a1a6e; }
+  /* links stay the same pale blue once visited, and turn the stars' gold on hover */
+  a, a:visited { color: var(--link); }
+  a:hover { color: var(--hover); }
   h1 { margin: 0 0 4px; font-size: 40px; font-weight: bold; letter-spacing: 1px; color: #ffef5a; text-shadow: 3px 3px 0 #c0182f; }
   .sub { margin: 0; color: var(--dim); font-style: italic; }
   .rule { margin: 14px auto; color: #ffd84a; font-size: 14px; letter-spacing: 14px; }
@@ -42,13 +42,22 @@
   .sky.near { background-size: 420px 420px;
     background-image: radial-gradient(2px 2px at 80px 100px, #fff, transparent), radial-gradient(1.8px 1.8px at 310px 260px, #ffe9b0, transparent), radial-gradient(2px 2px at 200px 370px, #fff, transparent); }
 
-  /* the photo in the middle: academic links to its left, the rest to its right */
-  .ring { display: flex; justify-content: center; align-items: center; gap: 56px; margin: 30px auto; padding: 0 16px; }
-  .side { display: flex; flex-direction: column; gap: 34px; flex: 0 1 250px; }
-  .left { text-align: right; }
-  .right { text-align: left; }
+  /* The photo in the middle: academic links to its left, the rest to its right, in three rows so each link sits level
+     with the one opposite (their titles on one line, captions or not). The empty rows above and below take up the rest
+     of the photo's height, so the links sit in the middle beside it. */
+  .ring {
+    display: grid; grid-template-columns: minmax(0, 270px) auto minmax(0, 270px); grid-template-rows: 1fr auto auto auto 1fr;
+    justify-content: center; align-items: baseline; column-gap: 56px; row-gap: 34px; margin: 30px auto; padding: 0 16px;
+  }
+  .side { display: contents; }
+  .left a { grid-column: 1; text-align: right; }
+  .right a { grid-column: 3; text-align: left; }
+  .side a:nth-child(1) { grid-row: 2; }
+  .side a:nth-child(2) { grid-row: 3; }
+  .side a:nth-child(3) { grid-row: 4; }
   .me {
     /* as big as the window comfortably allows, in the photo's own 3:4 shape */
+    grid-column: 2; grid-row: 1 / -1; align-self: center;
     flex: none; width: clamp(210px, min(26vw, 46vh), 440px); aspect-ratio: 3 / 4;
     border: 8px ridge #d4af37; background: #222; box-shadow: 6px 6px 0 #000;
     animation: spin-in 1.8s cubic-bezier(.2,.7,.25,1) both;
@@ -61,16 +70,21 @@
     85% { transform: scale(.96) rotate(-5deg); }
     100% { transform: scale(1) rotate(0); }
   }
-  .ring a { font-size: 19px; opacity: 0; animation: pop .4s steps(3) forwards; }
-  .ring a small { display: block; font-size: 13px; color: var(--dim); font-style: italic; }
-  @keyframes pop { to { opacity: 1; } }
+  /* only the link's title is underlined; its caption under it is plain. A soft halo in the sky's colour behind both,
+     so a star drifting behind a word never cuts into it. */
+  .ring a { font-family: Georgia, serif; text-decoration: none; text-shadow: 0 0 6px var(--sky), 0 0 12px var(--sky); animation: pop .4s steps(3) backwards; }
+  .ring a .t { display: block; font-size: 19px; text-decoration: underline; text-underline-offset: 3px; }
+  .ring a small { display: block; margin-top: 4px; font-size: 15px; color: var(--caption); font-style: italic; }
+  /* popping in: hidden until its turn, then in three steps to its full (normal) opacity; nothing to get stuck at the end */
+  @keyframes pop { from { opacity: 0; } }
 
   /* phones and narrow windows: the photo first, the links stacked under it */
   @media (max-width: 760px) {
     h1 { font-size: 32px; }
-    .ring { flex-direction: column; gap: 24px; }
+    .ring { display: flex; flex-direction: column; align-items: center; gap: 24px; }
     .me { order: -1; }
-    .side, .left, .right { width: auto; gap: 22px; text-align: center; }
+    .side { display: flex; flex-direction: column; gap: 22px; }
+    .left a, .right a { text-align: center; }
   }
 </style>
 </head>
@@ -81,15 +95,15 @@
 
 <div class="ring">
   <div class="side left">
-    <a href="https://academic.oup.com/mnras/article/509/2/2654/6425754">my paper<small>1st author, published to MNRAS</small></a>
-    <a href="MSC_THESIS.pdf">MSc thesis<small>diagnosing Parkinson's with ML</small></a>
-    <a href="MPHYS_THESIS.pdf">MPhys thesis<small>convolutional neural networks and galaxy evolution</small></a>
+    <a href="https://academic.oup.com/mnras/article/509/2/2654/6425754"><span class="t">My published paper</span><small>1st author, published to MNRAS</small></a>
+    <a href="MSC_THESIS.pdf"><span class="t">MSc thesis</span><small>Diagnosing Parkinson's with ML</small></a>
+    <a href="MPHYS_THESIS.pdf"><span class="t">MPhys thesis</span><small>Convolutional neural networks and galaxy evolution</small></a>
   </div>
   <div class="me"><img src="me.jpg" alt="Siddharth Varma, giving a thumbs up"></div>
   <div class="side right">
-    <a href="https://open.spotify.com/playlist/2ZbFbjvYD1gfEHpvFnl2LO">my top 30 songs (as of now)</a>
-    <a href="/sixhundred/">Six Hundred<small>a (hopefully fun!) satellite constellation ops game</small></a>
-    <a href="cv.pdf">CV</a>
+    <a href="https://open.spotify.com/playlist/2ZbFbjvYD1gfEHpvFnl2LO"><span class="t">My top 30 songs (as of now)</span></a>
+    <a href="/sixhundred/"><span class="t">Six Hundred</span><small>A (hopefully fun!) satellite constellation ops game</small></a>
+    <a href="cv.pdf"><span class="t">CV</span></a>
   </div>
 </div>
 
