@@ -8,9 +8,9 @@
 <!-- every link opens in a new tab -->
 <base target="_blank">
 <style>
-  /* a homepage like it's 1998: Times New Roman, blue underlined links, a ridge border, rainbow rules */
+  /* a homepage like it's 1998: a night sky, Times New Roman, blue underlined links, a gold ridge frame, gold stars */
   :root { --link: #4d8dff; --visited: #c77dff; --ink: #f4f1e8; --dim: #a9a6b8; }
-  html, body { margin: 0; }
+  html, body { margin: 0; overflow-x: hidden; }
   /* everything in a column, centred up and down the window */
   body {
     min-height: 100vh;
@@ -29,7 +29,18 @@
   a:hover { color: #ffef5a; background: #2a1a6e; }
   h1 { margin: 0 0 4px; font-size: 40px; font-weight: bold; letter-spacing: 1px; color: #ffef5a; text-shadow: 3px 3px 0 #c0182f; }
   .sub { margin: 0; color: var(--dim); font-style: italic; }
-  .rainbow { height: 6px; width: min(520px, 86vw); margin: 14px auto; background: repeating-linear-gradient(90deg, #ff3b3b 0 20px, #ffa53b 20px 40px, #fff13b 40px 60px, #3bff6a 60px 80px, #3bb6ff 80px 100px, #a53bff 100px 120px); }
+  .rule { margin: 14px auto; color: #ffd84a; font-size: 14px; letter-spacing: 14px; }
+  .rule::before { content: '✦ ✦ ✦ ✦ ✦'; }
+
+  /* the sky: three layers of stars (far, middle, near), which drift by different small amounts as the mouse moves */
+  body > :not(.sky) { position: relative; z-index: 1; }
+  .sky { position: fixed; inset: -40px; pointer-events: none; will-change: transform; }
+  .sky.far { opacity: .55; background-size: 170px 170px;
+    background-image: radial-gradient(1px 1px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 110px 80px, #cfd8ff, transparent), radial-gradient(1px 1px at 60px 140px, #fff, transparent), radial-gradient(1px 1px at 150px 20px, #fff, transparent); }
+  .sky.mid { opacity: .8; background-size: 260px 260px;
+    background-image: radial-gradient(1.2px 1.2px at 40px 60px, #fff, transparent), radial-gradient(1.2px 1.2px at 190px 150px, #ffe9b0, transparent), radial-gradient(1.2px 1.2px at 120px 220px, #cfd8ff, transparent); }
+  .sky.near { background-size: 420px 420px;
+    background-image: radial-gradient(2px 2px at 80px 100px, #fff, transparent), radial-gradient(1.8px 1.8px at 310px 260px, #ffe9b0, transparent), radial-gradient(2px 2px at 200px 370px, #fff, transparent); }
 
   /* the photo in the middle: academic links to its left, the rest to its right */
   .ring { display: flex; justify-content: center; align-items: center; gap: 56px; margin: 30px auto; padding: 0 16px; }
@@ -39,7 +50,7 @@
   .me {
     /* as big as the window comfortably allows, in the photo's own 3:4 shape */
     flex: none; width: clamp(210px, min(26vw, 46vh), 440px); aspect-ratio: 3 / 4;
-    border: 8px ridge #c9c9c9; background: #222; box-shadow: 6px 6px 0 #000;
+    border: 8px ridge #d4af37; background: #222; box-shadow: 6px 6px 0 #000;
     animation: spin-in 1.8s cubic-bezier(.2,.7,.25,1) both;
   }
   .me img { width: 100%; height: 100%; display: block; }
@@ -64,8 +75,9 @@
 </style>
 </head>
 <body>
+<div class="sky far" data-depth="4"></div><div class="sky mid" data-depth="9"></div><div class="sky near" data-depth="16"></div>
 <h1>Siddharth Varma</h1>
-<div class="rainbow"></div>
+<div class="rule"></div>
 
 <div class="ring">
   <div class="side left">
@@ -81,11 +93,29 @@
   </div>
 </div>
 
-<div class="rainbow"></div>
+<div class="rule"></div>
 
 <script>
 // the links pop in one after another once the photo's done spinning in
 document.querySelectorAll('.ring a').forEach((a, i) => (a.style.animationDelay = 1.7 + i * 0.18 + 's'));
+
+// The parallax: each star layer drifts against the mouse by up to its data-depth in pixels (the near stars the most),
+// easing towards where it should be rather than jumping. Left still for anyone who's asked for reduced motion.
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layers = [...document.querySelectorAll('.sky')];
+  let tx = 0, ty = 0, x = 0, y = 0;
+  addEventListener('mousemove', e => {
+    tx = (e.clientX / innerWidth) * 2 - 1;
+    ty = (e.clientY / innerHeight) * 2 - 1;
+  });
+  (function frame() {
+    x += (tx - x) * 0.06;
+    y += (ty - y) * 0.06;
+    for (const l of layers) l.style.transform = `translate(${-x * l.dataset.depth}px, ${-y * l.dataset.depth}px)`;
+    requestAnimationFrame(frame);
+  })();
+})();
 
 </script>
 </body>
